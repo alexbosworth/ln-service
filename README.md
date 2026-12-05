@@ -6045,8 +6045,18 @@ Each shared secret is checked against its layer of the `onion`. Forwards
 into a blinded path are not supported: hops of a blinded path use blinded
 keys.
 
-The subscription is cancelled when its last listener is removed, once the
-forwards it emitted are resolved. Forwards without a listener are resumed.
+The subscription is canceled after its last `forward_request` listener is
+removed and its held forwards are resolved. Forwards without a listener are
+resumed while the stream is open.
+
+Call `sub.cancel()` to close the stream immediately, including when giving up
+on held forwards after a write error. Repeated calls have no effect. The
+stream can report the gRPC `CANCELLED` status through the `error` event.
+
+On disconnect, LND resumes still-held off-chain HTLCs by default. With
+`requireinterceptor` enabled, LND replays them to a reconnecting interceptor
+and fails them back if they reach their auto-fail height while still held.
+On-chain HTLCs remain subject to on-chain resolution.
 
 A forward is resolved once: accepting, rejecting or settling a forward that
 is already resolved, or that is still being resolved, returns an error, as
@@ -6069,7 +6079,7 @@ Requires `onchain:read` or `info:read` permission when rejecting with an
     <Error>
 
     @returns
-    <EventEmitter Object>
+    <EventEmitter Object with cancel: () => void>
 
     @event 'forward_request'
     {
@@ -6167,6 +6177,23 @@ Note: LND 0.13.4 and below do not return `secret` for forwards
       [timeout]: <Forward Timeout at Height Number>
       [tokens]: <Sending Tokens Number>
     }
+
+    // Final outcome of an incoming forward or receive, after its `forward`
+    @event 'resolved'
+    {
+      at: <HTLC Resolved At ISO 8601 Date String>
+      in_channel: <Inbound Standard Format Channel Id String>
+      in_payment: <Inbound Channel Payment Id Number>
+      is_onchain: <HTLC Was Resolved On Chain Bool>
+      is_settled: <HTLC Was Settled Bool>
+    }
+
+    // Events stopped and are restarting: those until `subscribed` are missed
+    @event 'restarting'
+
+    // LND started sending events, also after a restart: none are replayed
+    // Attach other listeners first: `once` on this alone cancels the stream
+    @event 'subscribed'
 
 Example:
 

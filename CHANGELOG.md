@@ -1,5 +1,16 @@
 # Versions
 
+## 61.2.0
+
+- `subscribeToForwardRequests`: Add `cancel()` to close the interceptor stream
+    even when forwards are still held
+- `subscribeToForwards`: Add `resolved` event for the final outcome of an
+    incoming HTLC: whether it was settled and whether it went to chain
+- `subscribeToForwards`: Add `subscribed` event for when LND starts sending
+    events, including after the subscription is restarted
+- `subscribeToForwards`: Add `restarting` event for when the events stop and
+    the subscription is being restarted
+
 ## 61.1.0
 
 - `sendMessage`: Add `is_large` to send at the large onion message size even
