@@ -3,7 +3,6 @@ const {strictEqual} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {cancelHodlInvoice} = require('./../../');
@@ -25,25 +24,17 @@ const tokens = 1000;
 // Getting a route to a destination should return a route to the destination
 test(`Get a route to a destination`, async () => {
   await asyncRetry({}, async () => {
-    const {kill, nodes} = await spawnLightningCluster({size});
+    const {kill, nodes} = await spawnLightningCluster({
+      size,
+      channels: [
+        {capacity: 1e6},
+        {capacity: 1e6, give_tokens: 1e5, is_private: true},
+      ],
+    });
 
     const [control, target, remote] = nodes;
 
     await control.generate({count: 200});
-
-    await setupChannel({
-      generate: control.generate,
-      lnd: control.lnd,
-      to: target,
-    });
-
-    await setupChannel({
-      generate: target.generate,
-      give_tokens: 1e5,
-      is_private: true,
-      lnd: target.lnd,
-      to: remote,
-    });
 
     const invoice = await asyncRetry({interval, times}, async () => {
       const invoice = await createInvoice({

@@ -2,7 +2,6 @@ const {strictEqual} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {createInvoice} = require('./../../');
@@ -24,18 +23,17 @@ const tokens = 1e3;
 
 // Pushing funds via a fee bump should result in the destination getting funds
 test('Push funds', async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{
+      capacity: channelCapacityTokens,
+      give_tokens: floor(channelCapacityTokens * reserveRatio),
+    }],
+  });
 
   const [control, target] = nodes;
 
   const {lnd} = control;
-
-  await setupChannel({
-    lnd,
-    generate: control.generate,
-    give_tokens: floor(channelCapacityTokens * reserveRatio),
-    to: target,
-  });
 
   const destination = control.id;
   const height = (await getHeight({lnd})).current_block_height;

@@ -2,7 +2,6 @@ const {equal} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -20,7 +19,10 @@ const tokens = 1e6 / 2;
 
 // Getting routing fee estimate should return required fee for a route
 test('Get routing fee estimate', async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {kill, nodes} = await spawnLightningCluster({
+    size,
+    capacity: channelCapacityTokens,
+  });
 
   const [{generate, lnd}, target, remote] = nodes;
 
@@ -35,22 +37,6 @@ test('Get routing fee estimate', async () => {
   });
 
   try {
-    // Create a channel from the control to the target node
-    await setupChannel({
-      generate,
-      lnd,
-      capacity: channelCapacityTokens,
-      to: target,
-    });
-
-    // Create a channel from target to remote
-    await setupChannel({
-      generate: target.generate,
-      give: Math.round(channelCapacityTokens / 2),
-      lnd: target.lnd,
-      to: remote,
-    });
-
     await addPeer({lnd, public_key: remote.id, socket: remote.socket});
 
     const destination = remote.id;

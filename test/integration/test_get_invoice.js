@@ -2,7 +2,6 @@ const {strictEqual} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {createInvoice} = require('./../../');
@@ -18,16 +17,14 @@ const tokens = 42;
 
 // getInvoice results in invoice details
 test(`Get an invoice`, async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
-
-  const [{generate, lnd}, target] = nodes;
-
-  const channel = await setupChannel({
-    generate,
-    lnd,
-    give_tokens: 1e5,
-    to: target,
+  const {channels, kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{capacity: 1e6, give_tokens: 1e5}],
   });
+
+  const [{lnd}, target] = nodes;
+
+  const [channel] = channels;
 
   const created = await createInvoice({description, lnd, secret, tokens});
 

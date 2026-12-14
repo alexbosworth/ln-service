@@ -2,7 +2,6 @@ const {deepEqual} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {cancelHodlInvoice} = require('./../../');
@@ -17,24 +16,16 @@ const tokens = 100;
 
 // createInvoice should result in a created invoice with hop hints
 test(`Create an invoice with hop hints`, async t => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {channels, kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{capacity: 1e6}, {capacity: 1e6, is_private: true}],
+  });
 
   t.after(async () => await kill({}));
 
-  const [{generate, lnd}, target, remote] = nodes;
+  const [{lnd}, target, remote] = nodes;
 
-  const channel = await asyncRetry({interval, times}, async () => {
-    await generate({});
-
-    return await setupChannel({generate, lnd, to: target});
-  });
-
-  const remoteChannel = await setupChannel({
-    generate: target.generate,
-    is_private: true,
-    lnd: target.lnd,
-    to: remote,
-  });
+  const [, remoteChannel] = channels;
 
   const specialRoutes = [[
     {

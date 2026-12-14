@@ -17,6 +17,7 @@ test(`Get minimum chain fee rate`, async () => {
     // LND 0.18.2 and below do not return a minimum relay fee rate
     if (!!feeRate.tokens_per_vbyte) {
       equal(feeRate.tokens_per_vbyte, 1.012, 'Fee rate is returned');
+      equal(feeRate.mtokens_per_vbyte, 1012, 'Millitokens rate is returned');
     }
   } catch (err) {
     equal(null, err, 'Expected no error getting relay fee');

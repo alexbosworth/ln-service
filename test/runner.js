@@ -9,10 +9,18 @@ const {prepareLightningClusters} = require('ln-docker-daemons');
 
 const capacity = 1e6;
 const concurrency = 3;
+const confidenceChannels = [
+  {capacity: 2e6},
+  {capacity: 1e6, give_tokens: 5e5},
+];
 const failureExitCode = 1;
+const forceExit = true;
 const {keys} = Object;
+const privateChannels = [{capacity: 1e6}, {capacity: 1e6, is_private: true}];
 const signalExitCodes = {SIGINT: 130, SIGTERM: 143};
+const taproot = ['--protocol.simple-taproot-chans'];
 const timeout = 1000 * 60 * 3;
+const towers = ['--watchtower.active', '--wtclient.active'];
 
 const dirs = [
   'autopilotrpc-integration',
@@ -35,6 +43,11 @@ const specs = [
   {size: 3},
   {capacity, size: 2},
   {capacity, size: 3},
+  {capacity, lnd_configuration: ['--protocol.rbf-coop-close'], size: 2},
+  {lnd_configuration: taproot, size: 2},
+  {lnd_configuration: towers, size: 2},
+  {channels: confidenceChannels, size: 3},
+  {channels: privateChannels, size: 3},
 ];
 
 const asPath = file => join(file.path || file.parentPath, file.name);
@@ -70,11 +83,12 @@ keys(signalExitCodes).forEach(signal => {
 (async () => {
   try {
     // Build the cluster templates once, test files restore copies of them
-    await prepareLightningClusters({specs});
+    await prepareLightningClusters({is_lowscrypt: true, specs});
 
     const {signal} = started.abort;
 
-    started.tests = run({concurrency, files, signal, timeout});
+    // A test file that is stuck on open handles is made to exit
+    started.tests = run({concurrency, files, forceExit, signal, timeout});
 
     started.tests.on('test:fail', () => process.exitCode = failureExitCode);
 

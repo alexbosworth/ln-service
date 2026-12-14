@@ -5,7 +5,6 @@ const test = require('node:test');
 const asyncRetry = require('async/retry');
 const {componentsOfTransaction} = require('@alexbosworth/blockchain');
 const {idForTransactionComponents} = require('@alexbosworth/blockchain');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {closeChannel} = require('./../../');
@@ -21,20 +20,18 @@ const times = 2000;
 
 // Getting pending channels should show pending channels
 test(`Get pending channels after a cooperative close`, async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {channels, kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{capacity: 1e6, give_tokens: give}],
+  });
 
-  const [{generate, lnd}, target] = nodes;
+  const [{lnd}, target] = nodes;
 
   try {
     const {features} = await getWalletInfo({lnd});
 
-    // Target starts a channel with control
-    const coopChan = await setupChannel({
-      generate,
-      lnd,
-      give_tokens: give,
-      to: target,
-    });
+    // Control starts a channel with target
+    const [coopChan] = channels;
 
     // Target closes the channel
     const niceClose = await closeChannel({

@@ -20,8 +20,8 @@ test(`Get tower server info`, async () => {
 
   const [socket] = tower.sockets;
 
-  // The tower listens on all interfaces of its container
-  match(socket, /\:\d\d\d\d$/, 'Tower socket returned');
+  // The tower listens on all interfaces, which can show as IPv4 or IPv6
+  match(socket, /^(\d+\.\d+\.\d+\.\d+|\[[\da-f:]+\]):\d+$/, 'Tower socket');
 
   equal(tower.public_key.length, 66, 'Public key returned');
 

@@ -507,15 +507,32 @@ Publish a raw blockchain transaction to Blockchain network peers
 
 Requires LND built with `walletrpc` tag
 
+Requires `onchain:write` permission
+
+`parent_transactions` are unconfirmed transactions that `transaction`
+spends, published together with it so a parent can be accepted through
+its child's fee. This requires a bitcoind backend running Bitcoin Core
+28.0 or above: a neutrino backend publishes each transaction without a
+mempool check, and btcd does not support it
+
+`description` is not supported with `parent_transactions`
+
+`parent_transactions`, `max_tokens_per_vbyte` and
+`is_without_fee_rate_limit` are not supported in LND 0.21.1 and below
+
     {
       [description]: <Transaction Label String>
+      [is_without_fee_rate_limit]: <Allow Any Fee Rate Bool>
       lnd: <Authenticated LND API Object>
+      [max_tokens_per_vbyte]: <Fee Rate Ceiling Tokens Per VByte Number>
+      [parent_transactions]: [<Unconfirmed Parent Raw Transaction Hex String>]
       transaction: <Transaction Hex String>
     }
 
     @returns via cbk or Promise
     {
       id: <Transaction Id Hex String>
+      [replaced_transaction_ids]: [<Replaced Transaction Id Hex String>]
     }
 
 Example:
@@ -607,12 +624,23 @@ If cooperatively closing, pass a public key and socket to connect
 
 `max_tokens_per_vbyte` will be ignored when closing a peer initiated channel
 
-Requires `info:read`, `offchain:write`, `onchain:write`, `peers:write`
-permissions
+Requires `info:read`, `offchain:read`, `offchain:write`, `onchain:write`,
+`peers:write` permissions
 
 `max_tokens_per_vbyte` is not supported in LND 0.15.0 and below
 
 `is_graceful_close` is not supported in LND 0.17.5 and below
+
+To fee bump a pending RBF cooperative close, call again with a higher
+`tokens_per_vbyte`. RBF cooperative close requires LND with
+`protocol.rbf-coop-close` enabled
+
+A fee bump that cannot be paid for may not return until a close tx confirms
+
+A fee bump tx that the mempool rejects is still returned as pending
+
+On LND 0.21.8 and below, wait for a cooperative close to return before
+fee bumping it, a bump sent sooner may not return
 
     {
       [address]: <Request Sending Local Channel Funds To Address String>
@@ -631,6 +659,7 @@ permissions
 
     @returns via cbk or Promise
     {
+      [mtokens_per_vbyte]: <Close Transaction Fee Millitokens Per VByte Number>
       transaction_id: <Closing Transaction Id Hex String>
       transaction_vout: <Closing Transaction Vout Number>
     }
@@ -1466,8 +1495,15 @@ Specifying 0 for `min_confirmations` is not supported in LND 0.13.0 and below
 
 `utxo_selection` is not supported in LND 0.17.5 and below
 
+`fee_mtokens_per_vbyte` is an alternative to `fee_tokens_per_vbyte`, only
+one of them can be set
+
+A fractional `fee_tokens_per_vbyte` or a `fee_mtokens_per_vbyte` is rounded
+up to whole tokens per 1000 weight units
+
     {
       [change_format]: <Change Address Address Format String>
+      [fee_mtokens_per_vbyte]: <Chain Fee Millitokens Per Virtual Byte Number>
       [fee_tokens_per_vbyte]: <Chain Fee Tokens Per Virtual Byte Number>
       [inputs]: [{
         transaction_id: <Unspent Transaction Id Hex String>
@@ -1804,6 +1840,7 @@ Requires `onchain:read` permission
 
     @returns via cbk or Promise
     {
+      mtokens_per_vbyte: <Millitokens Per Virtual Byte Number>
       tokens_per_vbyte: <Tokens Per Virtual Byte Number>
     }
 
@@ -2823,6 +2860,7 @@ This method is not supported on LND 0.18.2 and below
 
     @returns via cbk or Promise
     {
+      mtokens_per_vbyte: <Minimum Relayable Millitokens Per VByte Number>
       tokens_per_vbyte: <Minimum Relayable Tokens Per Virtual Byte Number>
     }
 
@@ -5416,8 +5454,15 @@ Requires LND compiled with `walletrpc` build tag
 
 `utxo_selection` is not supported in LND 0.17.5 and below
 
+`fee_mtokens_per_vbyte` is an alternative to `fee_tokens_per_vbyte`, only
+one of them can be set
+
+A fractional `fee_tokens_per_vbyte` or a `fee_mtokens_per_vbyte` is rounded
+up to whole tokens per 1000 weight units
+
     {
       [description]: <Transaction Label String>
+      [fee_mtokens_per_vbyte]: <Chain Fee Millitokens Per Virtual Byte Number>
       [fee_tokens_per_vbyte]: <Chain Fee Tokens Per Virtual Byte Number>
       lnd: <Authenticated LND API Object>
       send_to: [{
@@ -6555,6 +6600,7 @@ LND 0.15.0 and below do not support `is_trusted_funding`
       }) -> {}
       capacity: <Capacity Tokens Number>
       chain: <Chain Id Hex String>
+      commit_fee_mtokens_per_vbyte: <Commitment Fee Millitokens Per VByte Number>
       commit_fee_tokens_per_vbyte: <Commitment Transaction Fee Number>
       csv_delay: <CSV Delay Blocks Number>
       id: <Request Id Hex String>

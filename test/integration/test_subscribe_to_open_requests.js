@@ -78,6 +78,7 @@ test(`Subscribe to open requests`, async () => {
 
   acceptSub.on('channel_request', request => {
     equal(request.commit_fee_tokens_per_vbyte, 10, 'Got commit fee tokens');
+    equal(request.commit_fee_mtokens_per_vbyte, 10000, 'Got commit fee rate');
 
     equal(request.capacity, channelCapacityTokens, 'Channel capacity tokens');
     equal(request.chain, regtestGenesisHash, 'Got chain in request');

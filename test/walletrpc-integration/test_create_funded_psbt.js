@@ -120,7 +120,9 @@ test(`Create funded PSBT`, async () => {
 
   try {
     const {address} = await createChainAddress({format, lnd});
-    const {utxos} = await getUtxos({lnd});
+
+    // Funding a PSBT takes confirmed inputs unless told otherwise
+    const {utxos} = await getUtxos({lnd, min_confirmations: 1});
 
     const outputScriptElements = [OP_1, push32, fromBech32(address)];
     const [utxo] = utxos;

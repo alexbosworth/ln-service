@@ -2,7 +2,6 @@ const {strictEqual} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {cancelHodlInvoice} = require('./../../');
@@ -24,7 +23,10 @@ const tokens = 100;
 
 // Paying a private invoice should settle the invoice
 test(`Pay private invoice`, async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{capacity: 1e6}, {capacity: 1e6, is_private: true}],
+  });
 
   try {
     const [{generate, lnd}, target, remote] = nodes;
@@ -47,15 +49,6 @@ test(`Pay private invoice`, async () => {
       if (!wallet.is_synced_to_chain) {
         throw new Error('NotSyncedToChain');
       }
-    });
-
-    const channel = await setupChannel({generate, lnd, to: target});
-
-    const remoteChannel = await setupChannel({
-      generate: target.generate,
-      is_private: true,
-      lnd: target.lnd,
-      to: remote,
     });
 
     const invoice = await asyncRetry({interval, times}, async () => {

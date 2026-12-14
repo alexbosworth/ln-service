@@ -1,5 +1,24 @@
 # Versions
 
+## 62.0.0
+
+- `broadcastChainTransaction`: Add `parent_transactions` to publish a
+    transaction together with its unconfirmed parents
+- `closeChannel`: Add `mtokens_per_vbyte` to the result to show the close tx
+    fee rate
+- `fundPsbt`, `sendToChainOutputScripts`: Add `fee_mtokens_per_vbyte` to set a
+    precise fee rate
+- `getChainFeeRate`, `getMinimumRelayFee`: Add `mtokens_per_vbyte` to show a
+    precise fee rate
+- `subscribeToOpenRequests`: Add `commit_fee_mtokens_per_vbyte` to show a
+    precise commitment fee rate
+
+### Breaking Changes
+
+- `closeChannel`: Requires `offchain:read` permission
+- `grantAccess`: `broadcastChainTransaction` method requires LND 0.21.2 or
+    above
+
 ## 61.2.0
 
 - `subscribeToForwardRequests`: Add `cancel()` to close the interceptor stream

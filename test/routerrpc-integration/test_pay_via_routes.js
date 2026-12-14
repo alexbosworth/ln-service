@@ -3,7 +3,6 @@ const {equal} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -39,7 +38,10 @@ const txIdHexLength = 32 * 2;
 
 // Paying via routes should successfully pay via routes
 test(`Pay via routes`, async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {channels, kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{capacity: 1e6}, {capacity: 1e6, is_private: true}],
+  });
 
   const [{generate, lnd}, target, remote] = nodes;
 
@@ -50,19 +52,12 @@ test(`Pay via routes`, async () => {
 
   await addPeer({lnd, public_key: target.id, socket: target.socket});
 
-  const channel = await setupChannel({generate, lnd, to: target});
+  const [channel, targetToRemoteChan] = channels;
 
   await addPeer({
     lnd: target.lnd,
     public_key: remote.id,
     socket: remote.socket,
-  });
-
-  const targetToRemoteChan = await setupChannel({
-    generate: target.generate,
-    is_private: true,
-    lnd: target.lnd,
-    to: remote,
   });
 
   const [remoteChannel] = (await getChannels({lnd: remoteLnd})).channels;

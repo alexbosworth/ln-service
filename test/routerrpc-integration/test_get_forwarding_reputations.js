@@ -2,7 +2,6 @@ const {equal} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -28,27 +27,22 @@ const tokens = 1e6 / 2;
 
 // Getting forwarding reputations should return reputations
 test('Get forwarding reputations', async () => {
-  const cluster = await spawnLightningCluster({size});
+  // Control has a channel to target, which has a channel to remote
+  const cluster = await spawnLightningCluster({
+    size,
+    channels: [
+      {capacity: channelCapacityTokens * 2},
+      {
+        capacity: channelCapacityTokens,
+        give_tokens: Math.round(channelCapacityTokens / 2),
+      },
+    ],
+  });
 
   const [{generate, id, lnd}, target, remote] = cluster.nodes;
 
   try {
     await generate({count: maturity});
-
-    // Create a channel from the control to the target node
-    await setupChannel({
-      generate,
-      lnd,
-      capacity: channelCapacityTokens * 2,
-      to: target,
-    });
-
-    const targetToRemoteChan = await setupChannel({
-      generate: target.generate,
-      give_tokens: Math.round(channelCapacityTokens / 2),
-      lnd: target.lnd,
-      to: remote,
-    });
 
     await asyncRetry({interval, times}, async () => {
       const {channels, nodes} = await getNetworkGraph({lnd});

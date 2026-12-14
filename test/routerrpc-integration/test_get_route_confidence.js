@@ -2,7 +2,6 @@ const {equal} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -19,7 +18,17 @@ const tokens = 1e6 / 2;
 
 // Getting route confidence should return confidence in a route
 test('Get route confidence', async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  // Control has a channel to target, with a too-small channel to remote
+  const {kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [
+      {capacity: channelCapacityTokens * 2},
+      {
+        capacity: channelCapacityTokens,
+        give_tokens: Math.round(channelCapacityTokens / 2),
+      },
+    ],
+  });
 
   const [{generate, lnd}, target, remote] = nodes;
 
@@ -34,22 +43,6 @@ test('Get route confidence', async () => {
   });
 
   try {
-    // Create a channel from the control to the target node
-    await setupChannel({
-      generate,
-      lnd,
-      capacity: channelCapacityTokens * 2,
-      to: target,
-    });
-
-    // Create a too-small channel from target to remote
-    await setupChannel({
-      generate: target.generate,
-      give_tokens: Math.round(channelCapacityTokens / 2),
-      lnd: target.lnd,
-      to: remote,
-    });
-
     await addPeer({lnd, public_key: remote.id, socket: remote.socket});
 
     const destination = remote.id;

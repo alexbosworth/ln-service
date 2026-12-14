@@ -1,7 +1,6 @@
 const {equal} = require('node:assert').strict;
 const test = require('node:test');
 
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -20,27 +19,21 @@ const tokens = 1e6 / 2;
 
 // Getting forwarding confidence should return confidence score
 test('Get forwarding confidence', async () => {
-  const cluster = await spawnLightningCluster({size});
-
-  const [{generate, id, lnd}, target, remote] = cluster.nodes;
-
-  // Create a channel from the control to the target node
-  await setupChannel({
-    generate,
-    lnd,
-    capacity: channelCapacityTokens * 2,
-    to: target,
+  // Control has a channel to target, which has a channel to remote
+  const cluster = await spawnLightningCluster({
+    size,
+    channels: [
+      {capacity: channelCapacityTokens * 2},
+      {
+        capacity: channelCapacityTokens,
+        give_tokens: Math.round(channelCapacityTokens / 2),
+      },
+    ],
   });
+
+  const [{id, lnd}, target, remote] = cluster.nodes;
 
   const [controlChannel] = (await getChannels({lnd})).channels;
-
-  await setupChannel({
-    capacity: channelCapacityTokens,
-    generate: target.generate,
-    give_tokens: Math.round(channelCapacityTokens / 2),
-    lnd: target.lnd,
-    to: remote,
-  });
 
   await addPeer({lnd, public_key: remote.id, socket: remote.socket});
 

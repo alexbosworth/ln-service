@@ -29,6 +29,7 @@ const {getChainTransactions} = require('./../../');
 const {getUtxos} = require('./../../');
 const {sendToChainAddress} = require('./../../');
 const {signPsbt} = require('./../../');
+const {unlockUtxo} = require('./../../');
 
 const bufferAsHex = buffer => buffer.toString('hex');
 const chainAddressRowType = 'chain_address';
@@ -54,6 +55,22 @@ const times = 20;
 const tokens = 1e6;
 const transactionSighashDefault = 0;
 const txIdHexByteLength = 64;
+
+// Get the fee paid by a funded PSBT from the UTXO info of its inputs
+const feeForPsbt = psbt => {
+  const decoded = decodePsbt({psbt});
+
+  const {outputs} = componentsOfTransaction({
+    transaction: decoded.unsigned_transaction,
+  });
+
+  const spending = decoded.inputs.reduce((sum, input) => {
+    return sum + input.witness_utxo.tokens;
+  },
+  0);
+
+  return spending - outputs.reduce((sum, output) => sum + output.tokens, 0);
+};
 
 // Funding a transaction should result in a funded PSBT
 test(`Fund PSBT`, async () => {
@@ -475,6 +492,46 @@ test(`Fund PSBT`, async () => {
   }
 
   await kill({});
+
+  return;
+});
+
+// Funding at a millitokens fee rate should pay that precise fee rate
+test(`Fund PSBT at a millitokens fee rate`, async () => {
+  const {kill, nodes} = await spawnLightningCluster({});
+
+  const [{generate, lnd}] = nodes;
+
+  try {
+    await generate({count});
+
+    const {address} = await createChainAddress({lnd});
+
+    // Fund a PSBT and release its inputs so the next one can use them
+    const feeAtRate = async rate => {
+      const funded = await asyncRetry({interval, times}, async () => {
+        return await fundPsbt({...rate, lnd, outputs: [{address, tokens}]});
+      });
+
+      for (const input of funded.inputs) {
+        await unlockUtxo({
+          lnd,
+          id: input.lock_id,
+          transaction_id: input.transaction_id,
+          transaction_vout: input.transaction_vout,
+        });
+      }
+
+      return feeForPsbt(funded.psbt);
+    };
+
+    const wholeFee = await feeAtRate({fee_tokens_per_vbyte: 2});
+    const mtokensFee = await feeAtRate({fee_mtokens_per_vbyte: 2500});
+
+    equal(Math.round(mtokensFee / wholeFee * 100), 125, 'Got 2500 mtok/vB');
+  } finally {
+    await kill({});
+  }
 
   return;
 });

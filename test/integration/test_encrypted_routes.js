@@ -4,7 +4,6 @@ const {strictEqual} = require('node:assert').strict;
 const test = require('node:test');
 
 const {paymentPathFromChannels} = require('bolt04');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -32,28 +31,22 @@ const tokens = 100;
 
 // Paying to an encrypted routes invoice should result in a payment
 test(`Create an encrypted routes invoice`, async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {channels, kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [
+      {capacity: 1e6, give_tokens: give},
+      {capacity: 1e6, give_tokens: give},
+    ],
+  });
 
   const [{generate, lnd}, target, remote] = nodes;
 
   await generate({count});
 
   try {
-    const channel1 = await setupChannel({
-      generate,
-      lnd,
-      give_tokens: give,
-      to: target,
-    });
-
     await addPeer({lnd, public_key: remote.id, socket: remote.socket});
 
-    const channel2 = await setupChannel({
-      generate: target.generate,
-      give_tokens: give,
-      lnd: target.lnd,
-      to: remote,
-    });
+    const [, channel2] = channels;
 
     await asyncRetry({interval, times}, async () => {
       await generate({});

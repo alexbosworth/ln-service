@@ -4,7 +4,6 @@ const {rejects} = require('node:assert').strict;
 const test = require('node:test');
 
 const asyncRetry = require('async/retry');
-const {setupChannel} = require('ln-docker-daemons');
 const {spawnLightningCluster} = require('ln-docker-daemons');
 
 const {addPeer} = require('./../../');
@@ -26,7 +25,10 @@ const asyncTimesSeries = require('async/timesSeries');
 
 // Subscribing to forwards should show forwarding events
 test('Subscribe to forwards', async () => {
-  const {kill, nodes} = await spawnLightningCluster({size});
+  const {channels, kill, nodes} = await spawnLightningCluster({
+    size,
+    channels: [{capacity: 1e6}, {capacity: 1e6, give_tokens: 5e5}],
+  });
 
   const [{generate, lnd}, target, remote] = nodes;
 
@@ -43,14 +45,7 @@ test('Subscribe to forwards', async () => {
   try {
     const testSub = subscribeToForwards({lnd});
 
-    const controlChannel = await setupChannel({generate, lnd, to: target});
-
-    const targetChannel = await setupChannel({
-      generate: target.generate,
-      give_tokens: 5e5,
-      lnd: target.lnd,
-      to: remote,
-    });
+    const [controlChannel, targetChannel] = channels;
 
     await asyncRetry({interval, times}, async () => {
       await generate({});

@@ -16,6 +16,7 @@ test(`Get chain fee rate`, async () => {
     equal(feeRate.tokens_per_vbyte, 50, 'Fee rate is returned');
   } else {
     equal(feeRate.tokens_per_vbyte, 25, 'Fee rate is returned');
+    equal(feeRate.mtokens_per_vbyte, 25000, 'Millitokens rate is returned');
   }
 
   await kill({});
