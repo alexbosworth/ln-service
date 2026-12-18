@@ -116,12 +116,13 @@ test(`Subscribe to settled invoice`, async () => {
     equal(currentInvoice.received, tokens, 'Confirmed invoice received');
     equal(currentInvoice.received_mtokens, mtokens, 'Received mtokens');
 
-    // LND 0.21.8 and below confirm at once and do not say a secret is revealed
-    if (!!currentInvoice.is_secret_revealed) {
-      const confirming = updates.find(n => !!n.is_confirming);
+    const confirming = updates.find(n => !!n.is_confirming);
+    const revealed = updates.filter(n => !!n.is_secret_revealed);
 
-      equal(!!confirming, true, 'Invoice is confirming before confirmed');
+    equal(revealed.some(n => !!n.is_held), false, 'Revealed is not held');
 
+    // LND 0.21.8 and below, and 0.22.0 by default, send no confirming update
+    if (!!confirming) {
       const [paying] = confirming.payments;
 
       equal(confirming.is_confirmed, false, 'Confirming is not yet confirmed');

@@ -84,7 +84,8 @@ test(`Subscribe to chain transactions`, async () => {
   }
 
   equal(!!tx.block_id, true, 'Tx is confirmed in a block');
-  equal(tx.confirmation_count, [tx].length, 'Tx has a confirmation');
+  // LND 0.22.0 can first report the tx after processing all the new blocks
+  equal(tx.confirmation_count >= [tx].length, true, 'Tx has a confirmation');
   equal(tx.confirmation_height >= startHeight, true, 'Got block height');
 
   await kill({});

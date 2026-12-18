@@ -9,6 +9,7 @@ through npm.
 
 Supported LND versions:
 
+- v0.22.0-beta
 - v0.21.0-beta to v0.21.8-beta
 - v0.20.0-beta to v0.20.8-beta
 
@@ -2622,7 +2623,7 @@ below
         is_confirmed: <Payment is Confirmed Bool>
         is_confirming: <Payment is Pending Final Settlement Bool>
         is_held: <Payment is Held Bool>
-        is_secret_revealed: <HTLC State Indicates Preimage Release Bool>
+        is_secret_revealed: <Secret Preimage is Revealed Bool>
         messages: [{
           type: <Message Type Number String>
           value: <Raw Value Hex String>
@@ -2711,7 +2712,7 @@ Invoice `is_confirming` and `is_secret_revealed` are not supported on LND
           is_confirmed: <Payment is Confirmed Bool>
           is_confirming: <Payment is Pending Final Settlement Bool>
           is_held: <Payment is Held Bool>
-          is_secret_revealed: <HTLC State Indicates Preimage Release Bool>
+          is_secret_revealed: <Secret Preimage is Revealed Bool>
           messages: [{
             type: <Message Type Number String>
             value: <Raw Value Hex String>
@@ -2757,7 +2758,7 @@ This method is not supported on LND 0.12.1 and below
     @returns via cbk or Promise
     {
       utxos: [{
-        lock_expires_at: <Lock Expires At ISO 8601 Date String>
+        [lock_expires_at]: <Lock Expires At ISO 8601 Date String>
         lock_id: <Locking Id Hex String>
         [output_script]: <Outpoint Output Script Hex String>
         [tokens]: <Token Value of Outpoint Number>
@@ -4144,7 +4145,7 @@ Requires LND built with `walletrpc` build tag
 
     @returns via cbk or Promise
     {
-      expires_at: <Lock Expires At ISO 8601 Date String>
+      [expires_at]: <Lock Expires At ISO 8601 Date String>
       id: <Locking Id Hex String>
     }
 
@@ -6141,7 +6142,8 @@ Requires `onchain:read` or `info:read` permission when rejecting with an
       }]
       mtokens: <Millitokens to Forward To Next Peer String>
       [onion]: <Hex Serialized Next-Hop Onion Packet To Forward String>
-      out_channel: <Requested Outbound Channel Standard Format Id String>
+      [out_channel]: <Requested Outbound Channel Standard Format Id String>
+      [out_public_key]: <Requested Next Hop Node Public Key Hex String>
       reject: <Reject Forward Function> ({
         [failure_authentication]: [<Hop Onion Shared Secret Hex String>]
         [failure_height]: <Unknown Payment Hash Failure Block Height Number>
@@ -6342,6 +6344,9 @@ Requires `invoices:read` permission
 `is_confirming` and `is_secret_revealed` are not supported on LND 0.21.8 and
 below
 
+LND 0.22.0 sends no `is_confirming` update after the first update unless
+`invoices.usestatuspendingsettle` is set
+
     {
       id: <Invoice Payment Hash Hex String>
       lnd: <Authenticated LND API Object>
@@ -6390,7 +6395,7 @@ below
         is_confirmed: <Payment is Confirmed Bool>
         is_confirming: <Payment is Pending Final Settlement Bool>
         is_held: <Payment is Held Bool>
-        is_secret_revealed: <HTLC State Indicates Preimage Release Bool>
+        is_secret_revealed: <Secret Preimage is Revealed Bool>
         messages: [{
           type: <Message Type Number String>
           value: <Raw Value Hex String>
@@ -6473,7 +6478,7 @@ Requires `invoices:read` permission
         is_confirmed: <Payment is Confirmed Bool>
         is_confirming: <Payment is Pending Final Settlement Bool>
         is_held: <Payment is Held Bool>
-        is_secret_revealed: <HTLC State Indicates Preimage Release Bool>
+        is_secret_revealed: <Secret Preimage is Revealed Bool>
         messages: [{
           type: <Message Type Number String>
           value: <Raw Value Hex String>

@@ -119,7 +119,16 @@ test('Force close resolutions', async t => {
   strictEqual(targetResolve.transaction_vout, channelOpen.transaction_vout);
 
   // Once resolved, the closed channel reports the swept balance output value
-  const [chan] = (await getClosedChannels({lnd})).channels;
+  const chan = await retry({interval, times}, async () => {
+    const [chan] = (await getClosedChannels({lnd})).channels;
+
+    // The sweep can be reported just after the channel is resolved
+    if (!chan.close_balance_spent_by) {
+      throw new Error('ExpectedClosedChannelBalanceSweep');
+    }
+
+    return chan;
+  });
 
   strictEqual(!!chan.close_balance_spent_by, true, 'Control balance sweep');
   strictEqual(chan.close_balance_tokens, channel.local_balance, 'Balance');
@@ -131,7 +140,16 @@ test('Force close resolutions', async t => {
     strictEqual(chan.anchor_tokens, anchorTokens, 'Control anchor value');
   }
 
-  const [forced] = (await getClosedChannels({lnd: target.lnd})).channels;
+  const forced = await retry({interval, times}, async () => {
+    const [forced] = (await getClosedChannels({lnd: target.lnd})).channels;
+
+    // The sweep can be reported just after the channel is resolved
+    if (!forced.close_balance_spent_by) {
+      throw new Error('ExpectedForcedChannelBalanceSweep');
+    }
+
+    return forced;
+  });
 
   strictEqual(!!forced.close_balance_spent_by, true, 'Target balance sweep');
   strictEqual(forced.close_balance_tokens, giveTokens, 'Target balance value');

@@ -1,5 +1,25 @@
 # Versions
 
+## 63.0.0
+
+- Add support for LND 0.22.0
+- `getLockedUtxos`: Leave out `lock_expires_at` for leases with no expiry
+- `lockUtxo`: Leave out `expires_at` when renewing a lease with no expiry
+- `getInvoice`, `getInvoices`, `subscribeToInvoice`, `subscribeToInvoices`:
+    Show `is_confirming` on LND 0.22.0 without
+    `invoices.usestatuspendingsettle` instead of `is_held`
+- `getInvoice`, `getInvoices`, `subscribeToInvoice`, `subscribeToInvoices`:
+    Show `is_secret_revealed` on every payment once the invoice secret is
+    released
+- `subscribeToForwardRequests`: Add `out_public_key` for forwards addressed
+    to a node instead of a channel, leaving out `out_channel` for them
+
+### Breaking Changes
+
+- `getLockedUtxos`: `lock_expires_at` is optional
+- `lockUtxo`: `expires_at` is optional
+- `subscribeToForwardRequests`: `out_channel` is optional
+
 ## 62.0.0
 
 - `broadcastChainTransaction`: Add `parent_transactions` to publish a

@@ -89,11 +89,13 @@ test(`Sign a taproot transaction`, async () => {
       utxos: [{id: utxo.transaction_id, vout: utxo.transaction_vout}],
     });
 
-    // Sign the PSBT
-    const signed = await signPsbt({
-      lnd,
-      psbt: (await fundPsbt({lnd, psbt})).psbt,
+    // The wallet can refuse to fund while it syncs to the new blocks
+    const funding = await asyncRetry({interval, times}, async () => {
+      return await fundPsbt({lnd, psbt});
     });
+
+    // Sign the PSBT
+    const signed = await signPsbt({lnd, psbt: funding.psbt});
 
     // Send the tx to the chain
     await broadcastChainTransaction({lnd, transaction: signed.transaction});
@@ -211,11 +213,13 @@ test(`Sign a taproot transaction`, async () => {
       utxos: [{id: utxo.transaction_id, vout: utxo.transaction_vout}],
     });
 
-    // Sign the PSBT
-    const signed = await signPsbt({
-      lnd,
-      psbt: (await fundPsbt({lnd, psbt})).psbt,
+    // The wallet can refuse to fund while it syncs to the new blocks
+    const funding = await asyncRetry({interval, times}, async () => {
+      return await fundPsbt({lnd, psbt});
     });
+
+    // Sign the PSBT
+    const signed = await signPsbt({lnd, psbt: funding.psbt});
 
     // Send the tx to the chain
     await broadcastChainTransaction({lnd, transaction: signed.transaction});
@@ -317,11 +321,13 @@ test(`Sign a taproot transaction`, async () => {
       utxos: [{id: utxo.transaction_id, vout: utxo.transaction_vout}],
     });
 
-    // Sign the PSBT
-    const signed = await signPsbt({
-      lnd,
-      psbt: (await fundPsbt({lnd, psbt})).psbt,
+    // The wallet can refuse to fund while it syncs to the new blocks
+    const funding = await asyncRetry({interval, times}, async () => {
+      return await fundPsbt({lnd, psbt});
     });
+
+    // Sign the PSBT
+    const signed = await signPsbt({lnd, psbt: funding.psbt});
 
     // Send the tx to the chain
     await broadcastChainTransaction({lnd, transaction: signed.transaction});
