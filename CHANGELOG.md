@@ -1,6 +1,6 @@
 # Versions
 
-## 63.0.0
+## 63.0.1
 
 - Add support for LND 0.22.0
 - `getLockedUtxos`: Leave out `lock_expires_at` for leases with no expiry
