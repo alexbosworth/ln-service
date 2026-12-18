@@ -26,7 +26,7 @@
     "bip66": "2.0.0",
     "bolt04": "1.5.0",
     "ecpair": "3.0.2",
-    "ln-docker-daemons": "9.3.0",
+    "ln-docker-daemons": "9.4.0",
     "p2tr": "5.1.0",
     "portfinder": "1.0.38",
     "psbt": "9.1.0",
